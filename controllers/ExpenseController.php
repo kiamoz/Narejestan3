@@ -14,16 +14,29 @@ class ExpenseController extends BaseController
             $amount = filter_var($post['amount'] ?? null, FILTER_VALIDATE_INT);
             $month = filter_var($post['month'] ?? null, FILTER_VALIDATE_INT);
             $year = (string)($post['year'] ?? ''); $title = trim((string)($post['title'] ?? ''));
+            $fundingSource = (string)($post['funding_source'] ?? 'units');
             $validUnits=(new \yii\db\Query())->from('unit')->select('id')->where(['id'=>$units])->column();
-            if ($amount > 0 && $month >= 1 && $month <= 12 && preg_match('/^14\d{2}$/', $year) && $title !== '' && $units && count($validUnits)===count($units)) {
+            if ($amount > 0 && $month >= 1 && $month <= 12 && preg_match('/^14\d{2}$/', $year) && $title !== '' && in_array($fundingSource, ['cash', 'units'], true) && ($fundingSource === 'cash' || ($units && count($validUnits)===count($units)))) {
                 $tx = Yii::$app->db->beginTransaction();
                 try {
-                    Yii::$app->db->createCommand()->insert('expenses', ['title' => mb_substr($title, 0, 180), 'amount' => $amount, 'year' => (int)$year, 'month' => $month, 'description' => trim((string)($post['description'] ?? '')), 'created_by' => Yii::$app->user->id, 'created_at' => date('Y-m-d H:i:s')])->execute();
-                    $id = Yii::$app->db->getLastInsertID(); $base = intdiv($amount, count($units)); $remainder = $amount % count($units);
-                    foreach ($units as $i => $unitId) Yii::$app->db->createCommand()->insert('expense_shares', ['expense_id' => $id, 'unit_id' => $unitId, 'amount' => $base + ($i < $remainder ? 1 : 0)])->execute();
-                    $tx->commit(); Yii::$app->session->setFlash('success', 'هزینه و سهم واحدهای انتخاب‌شده ثبت شد.');
+                    if ($fundingSource === 'cash') {
+                        $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key` = :key FOR UPDATE')->bindValue(':key', 'cash_balance')->queryScalar();
+                        $balance = max(0, (int)$balance);
+                        if ($amount > $balance) {
+                            $tx->rollBack();
+                            Yii::$app->session->setFlash('error', 'موجودی صندوق برای این هزینه کافی نیست. ماندهٔ فعلی: ' . number_format($balance) . ' ریال.');
+                            return $this->redirect(['site/index']);
+                        }
+                        Yii::$app->db->createCommand()->update('settings', ['value' => (string)($balance - $amount)], ['key' => 'cash_balance'])->execute();
+                    }
+                    Yii::$app->db->createCommand()->insert('expenses', ['title' => mb_substr($title, 0, 180), 'amount' => $amount, 'year' => (int)$year, 'month' => $month, 'funding_source' => $fundingSource, 'description' => trim((string)($post['description'] ?? '')), 'created_by' => Yii::$app->user->id, 'created_at' => date('Y-m-d H:i:s')])->execute();
+                    if ($fundingSource === 'units') {
+                        $id = Yii::$app->db->getLastInsertID(); $base = intdiv($amount, count($units)); $remainder = $amount % count($units);
+                        foreach ($units as $i => $unitId) Yii::$app->db->createCommand()->insert('expense_shares', ['expense_id' => $id, 'unit_id' => $unitId, 'amount' => $base + ($i < $remainder ? 1 : 0)])->execute();
+                    }
+                    $tx->commit(); Yii::$app->session->setFlash('success', $fundingSource === 'cash' ? 'هزینه ثبت شد و مبلغ از صندوق کسر شد.' : 'هزینه و سهم واحدهای انتخاب‌شده ثبت شد.');
                 } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
-            } else Yii::$app->session->setFlash('error', 'عنوان، مبلغ، ماه و حداقل یک واحد را بررسی کنید.');
+            } else Yii::$app->session->setFlash('error', $fundingSource === 'cash' ? 'عنوان، مبلغ و ماه هزینه را بررسی کنید.' : 'عنوان، مبلغ، ماه و حداقل یک واحد را بررسی کنید.');
         }
         return $this->redirect(['site/index']);
     }

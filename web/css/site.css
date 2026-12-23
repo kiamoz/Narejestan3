@@ -4,3 +4,5 @@
 .unit-heading{display:flex;align-items:center;gap:2px}.unit-debt{display:block;color:var(--rose);font-size:10px;font-weight:600;white-space:normal;line-height:1.45;margin-top:3px}
 
 .status-dot.paid{width:16px;height:16px;line-height:16px;text-align:center;color:#fff;font-size:12px}.status-dot.paid::after{content:'✓'}.debt-cell{color:var(--rose);font-weight:700;font-size:11px;white-space:nowrap}
+
+.expense-form{grid-template-columns:repeat(5,minmax(0,1fr))}.expense-form .full,.unit-picker{grid-column:span 5}
