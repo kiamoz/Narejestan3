@@ -23,15 +23,15 @@ class m260101_000001_create_building_tables extends Migration
         $this->insert('{{%settings}}', ['key' => 'monthly_charge', 'value' => '15000000']);
         $this->insert('{{%settings}}', ['key' => 'cash_balance', 'value' => '0']);
         $paidThrough=[1=>8,2=>9,3=>6,4=>10,5=>9,6=>9,7=>6,8=>9];
-        $monthAmounts=[1=>0,2=>10000000,3=>10000000,4=>10000000,5=>20000000,6=>15000000,7=>15000000,8=>15000000,9=>15000000,10=>15000000,11=>15000000,12=>15000000];
+        $monthAmounts=[1=>15000000,2=>15000000,3=>10000000,4=>10000000,5=>20000000,6=>15000000,7=>15000000,8=>15000000,9=>15000000,10=>15000000,11=>15000000,12=>15000000];
         for ($m=1;$m<=12;$m++) foreach (range(1,8) as $unit) {
-            $paid=($m>=3 && $m<=$paidThrough[$unit]);
+            $paid=$m<=2 || ($m>=3 && $m<=$paidThrough[$unit]);
             $note=null;
-            if ($unit===7 && $m===2) $note='طبق اصلاح مدیر، پرداخت اردیبهشت حذف شد و این ماه بدهکار است.';
+            if ($m===1) $note='پرداخت شارژ فروردین طبق اعلام مدیر ثبت شد.';
+            elseif ($m===2) $note='پرداخت شارژ اردیبهشت طبق اعلام مدیر ثبت شد.';
             elseif ($m===3 && in_array($unit,[4,5,6,8],true)) $note='در جدول پیوست نوشته شده مبلغ خرداد به حساب صندوق قبلی واریز شده بود.';
             elseif ($paid) $note='ثبت‌شده طبق گزارش شارژ ساختمان سال ۱۴۰۵ پیوست.';
-            $unrecorded=$m===1 || ($m===2 && $unit!==7);
-            $this->insert('{{%monthly_dues}}',['unit_id'=>$unit,'year'=>1405,'month'=>$m,'amount'=>$unrecorded?0:$monthAmounts[$m],'status'=>$unrecorded?'unrecorded':($paid?'paid':'unpaid'),'source_note'=>$note]);
+            $this->insert('{{%monthly_dues}}',['unit_id'=>$unit,'year'=>1405,'month'=>$m,'amount'=>$monthAmounts[$m],'status'=>$paid?'paid':'unpaid','source_note'=>$note]);
         }
         $this->insert('{{%expenses}}',['title'=>'هزینهٔ رنگ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'ثبت تاریخی از ستون «واریزکننده بابت رنگ راهرو» در جدول پیوست.','source_note'=>'هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.','created_by'=>null,'created_at'=>null]);
         $expenseId=$this->db->getLastInsertID();
