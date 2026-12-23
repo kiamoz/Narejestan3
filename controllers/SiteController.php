@@ -71,13 +71,24 @@ class SiteController extends Controller
     public function actionSettings()
     {
         $amount = Yii::$app->request->post('monthly_amount');
-        if (Yii::$app->request->isPost && ctype_digit((string)$amount) && (int)$amount > 0) {
-            Yii::$app->db->createCommand()->upsert('settings', ['key' => 'monthly_charge', 'value' => (int)$amount])->execute();
-            Yii::$app->session->setFlash('success', 'مبلغ شارژ ماهانه ذخیره شد.');
-            return $this->refresh();
+        $cashBalance = Yii::$app->request->post('cash_balance');
+        if (Yii::$app->request->isPost) {
+            if (!ctype_digit((string)$amount) || (int)$amount <= 0 || !ctype_digit((string)$cashBalance)) {
+                Yii::$app->session->setFlash('error', 'مبلغ شارژ باید بیشتر از صفر و ماندهٔ صندوق یک عدد صفر یا بیشتر باشد.');
+            } else {
+                $tx = Yii::$app->db->beginTransaction();
+                try {
+                    Yii::$app->db->createCommand()->upsert('settings', ['key' => 'monthly_charge', 'value' => (int)$amount])->execute();
+                    Yii::$app->db->createCommand()->upsert('settings', ['key' => 'cash_balance', 'value' => (int)$cashBalance])->execute();
+                    $tx->commit();
+                    Yii::$app->session->setFlash('success', 'تنظیمات مالی ذخیره شد.');
+                    return $this->refresh();
+                } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+            }
         }
         $setting = (new \yii\db\Query())->from('settings')->where(['key' => 'monthly_charge'])->one();
-        return $this->render('settings', ['amount' => $setting['value'] ?? 15000000]);
+        $cash = (new \yii\db\Query())->from('settings')->where(['key' => 'cash_balance'])->scalar();
+        return $this->render('settings', ['amount' => $setting['value'] ?? 15000000, 'cashBalance' => $cash === false ? 0 : $cash]);
     }
 
     public function actionUsers()

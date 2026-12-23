@@ -18,9 +18,10 @@ class m260101_000001_create_building_tables extends Migration
         $this->createTable('{{%expense_shares}}', ['id' => $this->primaryKey(), 'expense_id' => $this->integer()->notNull(), 'unit_id' => $this->integer()->notNull(), 'amount' => $this->bigInteger()->notNull()]);
         $this->addForeignKey('fk_share_expense', '{{%expense_shares}}', 'expense_id', '{{%expenses}}', 'id', 'CASCADE');
         $this->addForeignKey('fk_share_unit', '{{%expense_shares}}', 'unit_id', '{{%unit}}', 'id', 'CASCADE');
-        $names = ['خانم مافی','آقای احسانی','خانم کریمیان','آقای اسلامی','آقای مظفری','آقای رجی','آقای سیری','آقای ماجوزی'];
+        $names = ['خانم مافی','آقای احسانی','خانم کریمیان','آقای اسلامی','آقای مظفری','آقای رجی','آقای سیری','آقای ماحوزی'];
         foreach ($names as $i => $name) $this->insert('{{%unit}}', ['number' => $i + 1, 'resident_name' => $name]);
         $this->insert('{{%settings}}', ['key' => 'monthly_charge', 'value' => '15000000']);
+        $this->insert('{{%settings}}', ['key' => 'cash_balance', 'value' => '0']);
         $paidThrough=[1=>8,2=>9,3=>6,4=>10,5=>9,6=>9,7=>6,8=>9];
         $monthAmounts=[1=>0,2=>10000000,3=>10000000,4=>10000000,5=>20000000,6=>15000000,7=>15000000,8=>15000000,9=>15000000,10=>15000000,11=>15000000,12=>15000000];
         for ($m=1;$m<=12;$m++) foreach (range(1,8) as $unit) {
@@ -32,9 +33,9 @@ class m260101_000001_create_building_tables extends Migration
             $unrecorded=$m===1 || ($m===2 && $unit!==7);
             $this->insert('{{%monthly_dues}}',['unit_id'=>$unit,'year'=>1405,'month'=>$m,'amount'=>$unrecorded?0:$monthAmounts[$m],'status'=>$unrecorded?'unrecorded':($paid?'paid':'unpaid'),'source_note'=>$note]);
         }
-        $this->insert('{{%expenses}}',['title'=>'هزینهٔ رنگ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'ثبت تاریخی از ستون «واریزکننده بابت رنگ راهرو» در جدول پیوست.','source_note'=>'پنج پرداخت ۸۰۰٬۰۰۰ تومانی از واحدهای ۱، ۲، ۴، ۷ و ۸؛ معادل ۸٬۰۰۰٬۰۰۰ ریال برای هر واحد.','created_by'=>null,'created_at'=>null]);
+        $this->insert('{{%expenses}}',['title'=>'هزینهٔ رنگ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'ثبت تاریخی از ستون «واریزکننده بابت رنگ راهرو» در جدول پیوست.','source_note'=>'هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.','created_by'=>null,'created_at'=>null]);
         $expenseId=$this->db->getLastInsertID();
-        foreach ([1,2,4,7,8] as $unit) $this->insert('{{%expense_shares}}',['expense_id'=>$expenseId,'unit_id'=>$unit,'amount'=>8000000]);
+        foreach (range(1,8) as $unit) $this->insert('{{%expense_shares}}',['expense_id'=>$expenseId,'unit_id'=>$unit,'amount'=>5000000]);
     }
     public function safeDown() { $this->dropTable('{{%expense_shares}}'); $this->dropTable('{{%expenses}}'); $this->dropTable('{{%payments}}'); $this->dropTable('{{%monthly_dues}}'); $this->dropTable('{{%settings}}'); $this->dropTable('{{%users}}'); $this->dropTable('{{%unit}}'); }
 }

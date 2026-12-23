@@ -15,7 +15,7 @@ INSERT INTO `unit` (`number`,`resident_name`) VALUES (4,'آقای اسلامی')
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (5,'آقای مظفری');
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (6,'آقای رجی');
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (7,'آقای سیری');
-INSERT INTO `unit` (`number`,`resident_name`) VALUES (8,'آقای ماجوزی');
+INSERT INTO `unit` (`number`,`resident_name`) VALUES (8,'آقای ماحوزی');
 INSERT INTO `settings` VALUES ('monthly_charge','15000000');
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (1,1405,1,0,'unrecorded',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (2,1405,1,0,'unrecorded',NULL);
@@ -113,10 +113,13 @@ INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_n
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (6,1405,12,15000000,'unpaid',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (7,1405,12,15000000,'unpaid',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (8,1405,12,15000000,'unpaid',NULL);
-INSERT INTO `expenses` (`title`,`amount`,`year`,`month`,`description`,`source_note`) VALUES ('هزینهٔ رنگ راهرو',40000000,1405,NULL,'ثبت تاریخی از ستون واریزکننده بابت رنگ راهرو در جدول پیوست.','پنج پرداخت ۸۰۰٬۰۰۰ تومانی از واحدهای ۱، ۲، ۴، ۷ و ۸؛ معادل ۸٬۰۰۰٬۰۰۰ ریال برای هر واحد.');
+INSERT INTO `expenses` (`title`,`amount`,`year`,`month`,`description`,`source_note`) VALUES ('هزینهٔ رنگ راهرو',40000000,1405,NULL,'ثبت تاریخی از ستون واریزکننده بابت رنگ راهرو در جدول پیوست.','هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.');
 SET @corridor_expense_id = LAST_INSERT_ID();
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,1,8000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,2,8000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,4,8000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,7,8000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,8,8000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,1,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,2,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,3,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,4,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,5,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,6,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,7,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,8,5000000);
