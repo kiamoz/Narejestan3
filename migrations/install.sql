@@ -7,7 +7,7 @@ CREATE TABLE `settings` (`key` varchar(80) NOT NULL PRIMARY KEY, `value` varchar
 CREATE TABLE `monthly_dues` (`id` int NOT NULL AUTO_INCREMENT PRIMARY KEY, `unit_id` int NOT NULL, `year` smallint NOT NULL, `month` tinyint NOT NULL, `amount` bigint NOT NULL, `status` enum('unpaid','paid','unrecorded') NOT NULL DEFAULT 'unpaid', `paid_at` datetime NULL, `source_note` varchar(255) NULL, UNIQUE KEY `uq_due_period` (`unit_id`,`year`,`month`), CONSTRAINT `fk_due_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `payments` (`id` int NOT NULL AUTO_INCREMENT PRIMARY KEY, `unit_id` int NOT NULL, `year` smallint NOT NULL, `month` tinyint NOT NULL, `amount` bigint NOT NULL, `receipt_path` varchar(160) NOT NULL, `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending', `submitted_at` datetime NOT NULL, `reviewed_at` datetime NULL, `reviewed_by` int NULL, CONSTRAINT `fk_payment_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `expenses` (`id` int NOT NULL AUTO_INCREMENT PRIMARY KEY, `title` varchar(180) NOT NULL, `amount` bigint NOT NULL, `year` smallint NOT NULL, `month` tinyint NULL, `description` text NULL, `source_note` varchar(255) NULL, `created_by` int NULL, `created_at` datetime NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE `expense_shares` (`id` int NOT NULL AUTO_INCREMENT PRIMARY KEY, `expense_id` int NOT NULL, `unit_id` int NOT NULL, `amount` bigint NOT NULL, CONSTRAINT `fk_share_expense` FOREIGN KEY (`expense_id`) REFERENCES `expenses` (`id`) ON DELETE CASCADE, CONSTRAINT `fk_share_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `expense_shares` (`id` int NOT NULL AUTO_INCREMENT PRIMARY KEY, `expense_id` int NOT NULL, `unit_id` int NOT NULL, `amount` bigint NOT NULL, `paid_amount` bigint NOT NULL DEFAULT 0, CONSTRAINT `fk_share_expense` FOREIGN KEY (`expense_id`) REFERENCES `expenses` (`id`) ON DELETE CASCADE, CONSTRAINT `fk_share_unit` FOREIGN KEY (`unit_id`) REFERENCES `unit` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (1,'خانم مافی');
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (2,'آقای احسانی');
 INSERT INTO `unit` (`number`,`resident_name`) VALUES (3,'خانم کریمیان');
@@ -115,11 +115,11 @@ INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_n
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (8,1405,12,15000000,'unpaid',NULL);
 INSERT INTO `expenses` (`title`,`amount`,`year`,`month`,`description`,`source_note`) VALUES ('هزینهٔ رنگ راهرو',40000000,1405,NULL,'ثبت تاریخی از ستون واریزکننده بابت رنگ راهرو در جدول پیوست.','هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.');
 SET @corridor_expense_id = LAST_INSERT_ID();
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,1,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,2,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,3,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,4,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,5,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,6,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,7,5000000);
-INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`) VALUES (@corridor_expense_id,8,5000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,1,5000000,8000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,2,5000000,8000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,3,5000000,0);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,4,5000000,8000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,5,5000000,0);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,6,5000000,0);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,7,5000000,8000000);
+INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,8,5000000,8000000);

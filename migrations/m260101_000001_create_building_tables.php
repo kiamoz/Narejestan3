@@ -15,7 +15,7 @@ class m260101_000001_create_building_tables extends Migration
         $this->createTable('{{%payments}}', ['id' => $this->primaryKey(), 'unit_id' => $this->integer()->notNull(), 'year' => $this->smallInteger()->notNull(), 'month' => $this->tinyInteger()->notNull(), 'amount' => $this->bigInteger()->notNull(), 'receipt_path' => $this->string(160)->notNull(), 'status' => "ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending'", 'submitted_at' => $this->dateTime()->notNull(), 'reviewed_at' => $this->dateTime()->null(), 'reviewed_by' => $this->integer()->null()]);
         $this->addForeignKey('fk_payment_unit', '{{%payments}}', 'unit_id', '{{%unit}}', 'id', 'CASCADE');
         $this->createTable('{{%expenses}}', ['id' => $this->primaryKey(), 'title' => $this->string(180)->notNull(), 'amount' => $this->bigInteger()->notNull(), 'year' => $this->smallInteger()->notNull(), 'month' => $this->tinyInteger()->null(), 'description' => $this->text()->null(), 'source_note' => $this->string(255)->null(), 'created_by' => $this->integer()->null(), 'created_at' => $this->dateTime()->null()]);
-        $this->createTable('{{%expense_shares}}', ['id' => $this->primaryKey(), 'expense_id' => $this->integer()->notNull(), 'unit_id' => $this->integer()->notNull(), 'amount' => $this->bigInteger()->notNull()]);
+        $this->createTable('{{%expense_shares}}', ['id' => $this->primaryKey(), 'expense_id' => $this->integer()->notNull(), 'unit_id' => $this->integer()->notNull(), 'amount' => $this->bigInteger()->notNull(), 'paid_amount' => $this->bigInteger()->notNull()->defaultValue(0)]);
         $this->addForeignKey('fk_share_expense', '{{%expense_shares}}', 'expense_id', '{{%expenses}}', 'id', 'CASCADE');
         $this->addForeignKey('fk_share_unit', '{{%expense_shares}}', 'unit_id', '{{%unit}}', 'id', 'CASCADE');
         $names = ['خانم مافی','آقای احسانی','خانم کریمیان','آقای اسلامی','آقای مظفری','آقای رجی','آقای سیری','آقای ماحوزی'];
@@ -35,7 +35,7 @@ class m260101_000001_create_building_tables extends Migration
         }
         $this->insert('{{%expenses}}',['title'=>'هزینهٔ رنگ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'ثبت تاریخی از ستون «واریزکننده بابت رنگ راهرو» در جدول پیوست.','source_note'=>'هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.','created_by'=>null,'created_at'=>null]);
         $expenseId=$this->db->getLastInsertID();
-        foreach (range(1,8) as $unit) $this->insert('{{%expense_shares}}',['expense_id'=>$expenseId,'unit_id'=>$unit,'amount'=>5000000]);
+        foreach (range(1,8) as $unit) $this->insert('{{%expense_shares}}',['expense_id'=>$expenseId,'unit_id'=>$unit,'amount'=>5000000,'paid_amount'=>in_array($unit,[1,2,4,7,8],true)?8000000:0]);
     }
     public function safeDown() { $this->dropTable('{{%expense_shares}}'); $this->dropTable('{{%expenses}}'); $this->dropTable('{{%payments}}'); $this->dropTable('{{%monthly_dues}}'); $this->dropTable('{{%settings}}'); $this->dropTable('{{%users}}'); $this->dropTable('{{%unit}}'); }
 }
