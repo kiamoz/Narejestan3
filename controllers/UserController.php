@@ -3,6 +3,30 @@ namespace app\controllers;
 use Yii;
 class UserController extends BaseController
 {
+    public function actionEdit($id)
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        $user = \app\models\User::findOne((int)$id);
+        if (!$user) throw new \yii\web\NotFoundHttpException('کاربر پیدا نشد.');
+        $error = null;
+        if (Yii::$app->request->isPost) {
+            $password = (string)Yii::$app->request->post('password', '');
+            $confirm = (string)Yii::$app->request->post('password_confirm', '');
+            if (strlen($password) < 10) $error = 'رمز جدید باید دست‌کم ۱۰ نویسه باشد.';
+            elseif ($password !== $confirm) $error = 'تکرار رمز با رمز جدید یکسان نیست.';
+            else {
+                $user->password_hash = password_hash($password, PASSWORD_DEFAULT);
+                $user->must_change_password = 1;
+                if ($user->save(false, ['password_hash', 'must_change_password'])) {
+                    Yii::$app->session->setFlash('success', 'رمز کاربر تغییر کرد؛ در ورود بعدی از او خواسته می‌شود رمز شخصی‌اش را تنظیم کند.');
+                    return $this->redirect(['site/users']);
+                }
+                $error = 'ذخیرهٔ رمز انجام نشد؛ دوباره تلاش کنید.';
+            }
+        }
+        return $this->render('edit', compact('user', 'error'));
+    }
+
     public function actionCreate()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
