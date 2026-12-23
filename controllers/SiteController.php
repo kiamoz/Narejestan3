@@ -38,7 +38,8 @@ class SiteController extends BaseController
         $payments = (new \yii\db\Query())->from('payments')->where(['year' => (int)$year])->all();
         $expenses = (new \yii\db\Query())->from('expenses')->where(['year' => (int)$year])->orderBy(['month' => SORT_DESC])->all();
         $shares = (new \yii\db\Query())->from('expense_shares')->all();
-        return $this->render('index', compact('units', 'registeredUnits', 'dues', 'payments', 'expenses', 'shares', 'year'));
+        $paymentInfo = array_column((new \yii\db\Query())->from('settings')->where(['key' => ['account_holder', 'card_number', 'iban']])->all(), 'value', 'key');
+        return $this->render('index', compact('units', 'registeredUnits', 'dues', 'payments', 'expenses', 'shares', 'paymentInfo', 'year'));
     }
 
     public function actionLogin()
@@ -92,17 +93,24 @@ class SiteController extends BaseController
     public function actionSettings()
     {
         $amount = Yii::$app->request->post('monthly_amount');
+        $paymentInfo = [
+            'account_holder' => trim((string)Yii::$app->request->post('account_holder', '')),
+            'card_number' => trim((string)Yii::$app->request->post('card_number', '')),
+            'iban' => strtoupper(trim((string)Yii::$app->request->post('iban', ''))),
+        ];
         if (Yii::$app->request->isPost) {
             if (!ctype_digit((string)$amount) || (int)$amount <= 0) {
                 Yii::$app->session->setFlash('error', 'مبلغ شارژ باید عددی بیشتر از صفر باشد.');
             } else {
                 Yii::$app->db->createCommand()->upsert('settings', ['key' => 'monthly_charge', 'value' => (int)$amount])->execute();
-                Yii::$app->session->setFlash('success', 'مبلغ شارژ ماهانه ذخیره شد.');
+                foreach ($paymentInfo as $key => $value) Yii::$app->db->createCommand()->upsert('settings', ['key' => $key, 'value' => mb_substr($value, 0, 255)])->execute();
+                Yii::$app->session->setFlash('success', 'تنظیمات شارژ و اطلاعات واریز ذخیره شد.');
                 return $this->refresh();
             }
         }
         $setting = (new \yii\db\Query())->from('settings')->where(['key' => 'monthly_charge'])->one();
-        return $this->render('settings', ['amount' => $setting['value'] ?? 15000000]);
+        $paymentInfo = array_merge(['account_holder' => '', 'card_number' => '', 'iban' => ''], array_column((new \yii\db\Query())->from('settings')->where(['key' => ['account_holder', 'card_number', 'iban']])->all(), 'value', 'key'));
+        return $this->render('settings', ['amount' => $setting['value'] ?? 15000000, 'paymentInfo' => $paymentInfo]);
     }
 
     public function actionCash()
