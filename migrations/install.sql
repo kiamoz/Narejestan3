@@ -31,7 +31,7 @@ INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_n
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (4,1405,2,0,'unrecorded',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (5,1405,2,0,'unrecorded',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (6,1405,2,0,'unrecorded',NULL);
-INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (7,1405,2,10000000,'paid','طبق یادداشت پیوست: ۱٬۰۰۰٬۰۰۰ تومان بابت شارژ اردیبهشت پرداخت شده است.');
+INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (7,1405,2,10000000,'unpaid','طبق اصلاح مدیر، پرداخت اردیبهشت حذف شد و این ماه بدهکار است.');
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (8,1405,2,0,'unrecorded',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (1,1405,3,10000000,'paid','ثبت‌شده طبق گزارش شارژ ساختمان سال ۱۴۰۵ پیوست.');
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (2,1405,3,10000000,'paid','ثبت‌شده طبق گزارش شارژ ساختمان سال ۱۴۰۵ پیوست.');

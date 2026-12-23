@@ -17,7 +17,7 @@ return [
         'urlManager' => ['enablePrettyUrl' => true, 'showScriptName' => false, 'rules' => [
             '' => 'site/index', 'login' => 'site/login', 'setup' => 'site/setup', 'logout' => 'site/logout', 'change-password' => 'site/change-password',
             'payment/submit' => 'payment/submit', 'payment/<id:\\d+>/review' => 'payment/review', 'payment/<id:\\d+>/proof' => 'payment/proof',
-            'expense/create' => 'expense/create', 'user/create' => 'user/create', 'users' => 'site/users', 'settings' => 'site/settings',
+            'expense/create' => 'expense/create', 'user/create' => 'user/create', 'users' => 'site/users', 'settings' => 'site/settings', 'cash' => 'site/cash',
         ]],
     ],
     'params' => $params,
