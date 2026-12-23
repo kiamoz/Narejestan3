@@ -36,7 +36,7 @@ class UserController extends BaseController
             } elseif (Yii::$app->request->post('form') === 'password') {
                 $password = (string)Yii::$app->request->post('password', '');
                 $confirm = (string)Yii::$app->request->post('password_confirm', '');
-                if (strlen($password) < 10) $error = 'رمز جدید باید دست‌کم ۱۰ نویسه باشد.';
+                if (strlen($password) < 3) $error = 'رمز جدید باید دست‌کم ۳ نویسه باشد.';
                 elseif ($password !== $confirm) $error = 'تکرار رمز با رمز جدید یکسان نیست.';
                 else {
                     $user->password_hash = password_hash($password, PASSWORD_DEFAULT);

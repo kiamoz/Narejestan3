@@ -11,8 +11,9 @@ class SiteController extends BaseController
     public function behaviors(): array
     {
         return [
-            'access' => ['class' => AccessControl::class, 'only' => ['logout', 'settings', 'cash'], 'rules' => [
+            'access' => ['class' => AccessControl::class, 'only' => ['logout', 'settings', 'cash', 'change-password'], 'rules' => [
                 ['actions' => ['logout'], 'allow' => true, 'roles' => ['@']],
+                ['actions' => ['change-password'], 'allow' => true, 'roles' => ['@']],
                 ['actions' => ['settings', 'cash'], 'allow' => true, 'roles' => ['@'], 'matchCallback' => fn() => Yii::$app->user->identity->role === 'admin'],
             ]],
             'verbs' => ['class' => VerbFilter::class, 'actions' => ['logout' => ['post']]],
@@ -79,7 +80,7 @@ class SiteController extends BaseController
         if (Yii::$app->request->isPost) {
             $password = (string)Yii::$app->request->post('password');
             $confirm = (string)Yii::$app->request->post('password_confirm');
-            if (strlen($password) < 10 || $password !== $confirm) $error = 'رمز جدید باید دست‌کم ۱۰ نویسه باشد و هر دو ورودی یکسان باشند.';
+            if (strlen($password) < 3 || $password !== $confirm) $error = 'رمز جدید باید دست‌کم ۳ نویسه باشد و هر دو ورودی یکسان باشند.';
             else {
                 $user = Yii::$app->user->identity;
                 $user->password_hash = password_hash($password, PASSWORD_DEFAULT);
