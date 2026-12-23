@@ -25,6 +25,11 @@ class SiteController extends BaseController
         $year = (string)Yii::$app->request->get('year', '1405');
         if (!preg_match('/^14\d{2}$/', $year) || (int)$year > 1499) $year = '1405';
         $units = (new \yii\db\Query())->from('unit')->orderBy('number')->all();
+        $namesByUnit = [];
+        $residents = (new \yii\db\Query())->select(['unit_id', 'display_name'])->from('users')->where(['role' => 'resident', 'active' => 1])->andWhere(['not', ['unit_id' => null]])->orderBy(['id' => SORT_ASC])->all();
+        foreach ($residents as $resident) if (!isset($namesByUnit[$resident['unit_id']]) && trim((string)$resident['display_name']) !== '') $namesByUnit[$resident['unit_id']] = $resident['display_name'];
+        foreach ($units as &$unit) $unit['display_name'] = $namesByUnit[$unit['id']] ?? $unit['resident_name'];
+        unset($unit);
         $registeredUnits = (new \yii\db\Query())->from('users')->select('unit_id')->where(['role' => 'resident', 'active' => 1])->andWhere(['not', ['unit_id' => null]])->column();
         $registeredUnits = array_fill_keys(array_map('intval', $registeredUnits), true);
         $dues = (new \yii\db\Query())->from('monthly_dues')->where(['year' => (int)$year])->all();
@@ -131,7 +136,9 @@ class SiteController extends BaseController
     public function actionUsers()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
-        $users=(new \yii\db\Query())->from(['u' => 'users'])->leftJoin(['n' => 'unit'],'n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number','n.resident_name'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
+        $users=(new \yii\db\Query())->from(['u' => 'users'])->leftJoin(['n' => 'unit'],'n.id=u.unit_id')->select(['u.id','u.username','u.display_name','u.role','u.active','n.number','n.resident_name'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
+        foreach ($users as &$user) $user['resident_name'] = $user['display_name'] ?: $user['resident_name'];
+        unset($user);
         $units=(new \yii\db\Query())->from('unit')->orderBy('number')->all();
         return $this->render('users',compact('users','units'));
     }
