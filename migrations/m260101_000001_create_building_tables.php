@@ -33,7 +33,7 @@ class m260101_000001_create_building_tables extends Migration
             elseif ($paid) $note='ثبت‌شده طبق گزارش شارژ ساختمان سال ۱۴۰۵ پیوست.';
             $this->insert('{{%monthly_dues}}',['unit_id'=>$unit,'year'=>1405,'month'=>$m,'amount'=>$monthAmounts[$m],'status'=>$paid?'paid':'unpaid','source_note'=>$note]);
         }
-        $this->insert('{{%expenses}}',['title'=>'هزینهٔ رنگ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'ثبت تاریخی از ستون «واریزکننده بابت رنگ راهرو» در جدول پیوست.','source_note'=>'هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.','created_by'=>null,'created_at'=>null]);
+        $this->insert('{{%expenses}}',['title'=>'هزینهٔ شیشهٔ راهرو','amount'=>40000000,'year'=>1405,'month'=>null,'description'=>'هزینهٔ شیشهٔ راهرو طبق ثبت تاریخی پیوست.','source_note'=>'هزینه به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.','created_by'=>null,'created_at'=>null]);
         $expenseId=$this->db->getLastInsertID();
         foreach (range(1,8) as $unit) $this->insert('{{%expense_shares}}',['expense_id'=>$expenseId,'unit_id'=>$unit,'amount'=>5000000,'paid_amount'=>in_array($unit,[1,2,4,7,8],true)?8000000:0]);
     }

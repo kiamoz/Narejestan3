@@ -113,7 +113,7 @@ INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_n
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (6,1405,12,15000000,'unpaid',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (7,1405,12,15000000,'unpaid',NULL);
 INSERT INTO `monthly_dues` (`unit_id`,`year`,`month`,`amount`,`status`,`source_note`) VALUES (8,1405,12,15000000,'unpaid',NULL);
-INSERT INTO `expenses` (`title`,`amount`,`year`,`month`,`description`,`source_note`) VALUES ('هزینهٔ رنگ راهرو',40000000,1405,NULL,'ثبت تاریخی از ستون واریزکننده بابت رنگ راهرو در جدول پیوست.','هزینهٔ رنگ راهرو به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.');
+INSERT INTO `expenses` (`title`,`amount`,`year`,`month`,`description`,`source_note`) VALUES ('هزینهٔ شیشهٔ راهرو',40000000,1405,NULL,'هزینهٔ شیشهٔ راهرو طبق ثبت تاریخی پیوست.','هزینه به‌طور مساوی بین هر ۸ واحد تقسیم شد؛ سهم هر واحد ۵٬۰۰۰٬۰۰۰ ریال.');
 SET @corridor_expense_id = LAST_INSERT_ID();
 INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,1,5000000,8000000);
 INSERT INTO `expense_shares` (`expense_id`,`unit_id`,`amount`,`paid_amount`) VALUES (@corridor_expense_id,2,5000000,8000000);
