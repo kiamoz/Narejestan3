@@ -2,10 +2,9 @@
 namespace app\controllers;
 
 use Yii;
-use yii\web\Controller;
 use yii\web\UploadedFile;
 
-class PaymentController extends Controller
+class PaymentController extends BaseController
 {
     public function beforeAction($action)
     {

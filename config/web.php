@@ -15,7 +15,7 @@ return [
         'log' => ['traceLevel' => YII_DEBUG ? 3 : 0, 'targets' => [['class' => yii\log\FileTarget::class, 'levels' => ['error', 'warning']]]],
         'db' => require __DIR__ . '/db.php',
         'urlManager' => ['enablePrettyUrl' => true, 'showScriptName' => false, 'rules' => [
-            '' => 'site/index', 'login' => 'site/login', 'setup' => 'site/setup', 'logout' => 'site/logout',
+            '' => 'site/index', 'login' => 'site/login', 'setup' => 'site/setup', 'logout' => 'site/logout', 'change-password' => 'site/change-password',
             'payment/submit' => 'payment/submit', 'payment/<id:\\d+>/review' => 'payment/review', 'payment/<id:\\d+>/proof' => 'payment/proof',
             'expense/create' => 'expense/create', 'user/create' => 'user/create', 'users' => 'site/users', 'settings' => 'site/settings',
         ]],

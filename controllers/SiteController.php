@@ -4,10 +4,9 @@ namespace app\controllers;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
-use yii\web\Controller;
 use app\models\LoginForm;
 
-class SiteController extends Controller
+class SiteController extends BaseController
 {
     public function behaviors(): array
     {
@@ -44,7 +43,7 @@ class SiteController extends Controller
     {
         if (!Yii::$app->user->isGuest) return $this->goHome();
         $model = new LoginForm();
-        if ($model->load(Yii::$app->request->post()) && $model->login()) return $this->goBack();
+        if ($model->load(Yii::$app->request->post()) && $model->login()) return Yii::$app->user->identity->must_change_password ? $this->redirect(['change-password']) : $this->goBack();
         $model->password = '';
         return $this->render('login', compact('model'));
     }
@@ -57,7 +56,7 @@ class SiteController extends Controller
             $form = Yii::$app->request->post('SetupForm', $form);
             if (!preg_match('/^[a-zA-Z0-9._-]{4,80}$/', $form['username']) || strlen($form['password']) < 12 || $form['password'] !== $form['password2']) $errors[] = 'نام کاربری باید ۴ حرف و رمز حداقل ۱۲ نویسه باشد؛ تکرار رمز هم باید یکسان باشد.';
             if (!$errors) {
-                $u = new \app\models\User(); $u->username = $form['username']; $u->password_hash = password_hash($form['password'], PASSWORD_DEFAULT); $u->auth_key = Yii::$app->security->generateRandomString(48); $u->role = 'admin'; $u->active = 1; $u->created_at = date('Y-m-d H:i:s');
+                $u = new \app\models\User(); $u->username = $form['username']; $u->password_hash = password_hash($form['password'], PASSWORD_DEFAULT); $u->auth_key = Yii::$app->security->generateRandomString(48); $u->role = 'admin'; $u->active = 1; $u->must_change_password = 0; $u->created_at = date('Y-m-d H:i:s');
                 if ($u->save()) { Yii::$app->session->setFlash('success', 'حساب مدیر ایجاد شد. اکنون وارد شوید.'); return $this->redirect(['login']); }
                 $errors[] = 'ساخت حساب ناموفق بود. صفحه را تازه‌سازی کنید.';
             }
@@ -66,6 +65,26 @@ class SiteController extends Controller
     }
 
     public function actionLogout() { Yii::$app->user->logout(); return $this->goHome(); }
+    public function actionChangePassword()
+    {
+        $error = null;
+        if (Yii::$app->request->isPost) {
+            $password = (string)Yii::$app->request->post('password');
+            $confirm = (string)Yii::$app->request->post('password_confirm');
+            if (strlen($password) < 10 || $password !== $confirm) $error = 'رمز جدید باید دست‌کم ۱۰ نویسه باشد و هر دو ورودی یکسان باشند.';
+            else {
+                $user = Yii::$app->user->identity;
+                $user->password_hash = password_hash($password, PASSWORD_DEFAULT);
+                $user->must_change_password = 0;
+                if ($user->save(false, ['password_hash', 'must_change_password'])) {
+                    Yii::$app->session->setFlash('success', 'رمز عبور تغییر کرد.');
+                    return $this->redirect(['index']);
+                }
+                $error = 'ذخیرهٔ رمز انجام نشد؛ دوباره تلاش کنید.';
+            }
+        }
+        return $this->render('change-password', compact('error'));
+    }
     public function actionError() { $exception = Yii::$app->errorHandler->exception; return $this->render('error', compact('exception')); }
 
     public function actionSettings()
@@ -94,7 +113,7 @@ class SiteController extends Controller
     public function actionUsers()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
-        $users=(new \yii\db\Query())->from(['u' => 'users'])->leftJoin(['n' => 'unit'],'n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
+        $users=(new \yii\db\Query())->from(['u' => 'users'])->leftJoin(['n' => 'unit'],'n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number','n.resident_name'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
         $units=(new \yii\db\Query())->from('unit')->orderBy('number')->all();
         return $this->render('users',compact('users','units'));
     }

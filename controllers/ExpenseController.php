@@ -2,9 +2,8 @@
 namespace app\controllers;
 
 use Yii;
-use yii\web\Controller;
 
-class ExpenseController extends Controller
+class ExpenseController extends BaseController
 {
     public function actionCreate()
     {
