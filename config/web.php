@@ -1,0 +1,23 @@
+<?php
+$params = require __DIR__ . '/params.php';
+return [
+    'id' => 'narejestan3-building',
+    'basePath' => dirname(__DIR__),
+    'bootstrap' => ['log'],
+    'language' => 'fa-IR',
+    'components' => [
+        'request' => ['cookieValidationKey' => require __DIR__ . '/secret.php'],
+        'cache' => ['class' => yii\caching\FileCache::class],
+        'user' => ['identityClass' => app\models\User::class, 'enableAutoLogin' => true],
+        'errorHandler' => ['errorAction' => 'site/error'],
+        'mailer' => ['class' => yii\symfonymailer\Mailer::class, 'useFileTransport' => true],
+        'log' => ['traceLevel' => YII_DEBUG ? 3 : 0, 'targets' => [['class' => yii\log\FileTarget::class, 'levels' => ['error', 'warning']]]],
+        'db' => require __DIR__ . '/db.php',
+        'urlManager' => ['enablePrettyUrl' => true, 'showScriptName' => false, 'rules' => [
+            '' => 'site/index', 'login' => 'site/login', 'setup' => 'site/setup', 'logout' => 'site/logout',
+            'payment/submit' => 'payment/submit', 'payment/<id:\\d+>/review' => 'payment/review', 'payment/<id:\\d+>/proof' => 'payment/proof',
+            'expense/create' => 'expense/create', 'user/create' => 'user/create', 'users' => 'site/users', 'settings' => 'site/settings',
+        ]],
+    ],
+    'params' => $params,
+];

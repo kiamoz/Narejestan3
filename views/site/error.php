@@ -1,0 +1,1 @@
+<?php use yii\helpers\Html; $this->title='خطا'; ?><div class="narrow-card"><span class="eyebrow">خطایی رخ داد</span><h1><?= Html::encode($exception->getMessage()) ?></h1><a class="btn btn-primary" href="<?= \yii\helpers\Url::to(['site/index']) ?>">بازگشت به پنل</a></div>

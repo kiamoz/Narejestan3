@@ -1,0 +1,90 @@
+<?php
+namespace app\controllers;
+
+use Yii;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
+use yii\web\Controller;
+use app\models\LoginForm;
+
+class SiteController extends Controller
+{
+    public function behaviors(): array
+    {
+        return [
+            'access' => ['class' => AccessControl::class, 'only' => ['logout', 'settings'], 'rules' => [
+                ['actions' => ['logout'], 'allow' => true, 'roles' => ['@']],
+                ['actions' => ['settings'], 'allow' => true, 'roles' => ['@'], 'matchCallback' => fn() => Yii::$app->user->identity->role === 'admin'],
+            ]],
+            'verbs' => ['class' => VerbFilter::class, 'actions' => ['logout' => ['post']]],
+        ];
+    }
+
+    public function actionIndex()
+    {
+        if (Yii::$app->user->isGuest) return $this->redirect(['login']);
+        $year = (string)Yii::$app->request->get('year', '1405');
+        if (!preg_match('/^14\d{2}$/', $year) || (int)$year > 1499) $year = '1405';
+        $units = (new \yii\db\Query())->from('unit')->orderBy('number')->all();
+        $dues = (new \yii\db\Query())->from('monthly_dues')->where(['year' => (int)$year])->all();
+        if (!$dues) {
+            $amount=(int)((new \yii\db\Query())->from('settings')->select('value')->where(['key'=>'monthly_charge'])->scalar() ?: 15000000);
+            $tx=Yii::$app->db->beginTransaction();
+            try { foreach ($units as $unit) for ($month=1;$month<=12;$month++) Yii::$app->db->createCommand()->insert('monthly_dues',['unit_id'=>$unit['id'],'year'=>(int)$year,'month'=>$month,'amount'=>$amount])->execute(); $tx->commit(); }
+            catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+            $dues = (new \yii\db\Query())->from('monthly_dues')->where(['year' => (int)$year])->all();
+        }
+        $payments = (new \yii\db\Query())->from('payments')->where(['year' => (int)$year])->all();
+        $expenses = (new \yii\db\Query())->from('expenses')->where(['year' => (int)$year])->orderBy(['month' => SORT_DESC])->all();
+        $shares = (new \yii\db\Query())->from('expense_shares')->all();
+        return $this->render('index', compact('units', 'dues', 'payments', 'expenses', 'shares', 'year'));
+    }
+
+    public function actionLogin()
+    {
+        if (!Yii::$app->user->isGuest) return $this->goHome();
+        $model = new LoginForm();
+        if ($model->load(Yii::$app->request->post()) && $model->login()) return $this->goBack();
+        $model->password = '';
+        return $this->render('login', compact('model'));
+    }
+
+    public function actionSetup()
+    {
+        if ((new \yii\db\Query())->from('users')->count() > 0) return $this->redirect(['login']);
+        $form = ['username' => '', 'password' => '', 'password2' => '']; $errors = [];
+        if (Yii::$app->request->isPost) {
+            $form = Yii::$app->request->post('SetupForm', $form);
+            if (!preg_match('/^[a-zA-Z0-9._-]{4,80}$/', $form['username']) || strlen($form['password']) < 12 || $form['password'] !== $form['password2']) $errors[] = 'نام کاربری باید ۴ حرف و رمز حداقل ۱۲ نویسه باشد؛ تکرار رمز هم باید یکسان باشد.';
+            if (!$errors) {
+                $u = new \app\models\User(); $u->username = $form['username']; $u->password_hash = password_hash($form['password'], PASSWORD_DEFAULT); $u->auth_key = Yii::$app->security->generateRandomString(48); $u->role = 'admin'; $u->active = 1; $u->created_at = date('Y-m-d H:i:s');
+                if ($u->save()) { Yii::$app->session->setFlash('success', 'حساب مدیر ایجاد شد. اکنون وارد شوید.'); return $this->redirect(['login']); }
+                $errors[] = 'ساخت حساب ناموفق بود. صفحه را تازه‌سازی کنید.';
+            }
+        }
+        return $this->render('setup', compact('form', 'errors'));
+    }
+
+    public function actionLogout() { Yii::$app->user->logout(); return $this->goHome(); }
+    public function actionError() { $exception = Yii::$app->errorHandler->exception; return $this->render('error', compact('exception')); }
+
+    public function actionSettings()
+    {
+        $amount = Yii::$app->request->post('monthly_amount');
+        if (Yii::$app->request->isPost && ctype_digit((string)$amount) && (int)$amount > 0) {
+            Yii::$app->db->createCommand()->upsert('settings', ['key' => 'monthly_charge', 'value' => (int)$amount])->execute();
+            Yii::$app->session->setFlash('success', 'مبلغ شارژ ماهانه ذخیره شد.');
+            return $this->refresh();
+        }
+        $setting = (new \yii\db\Query())->from('settings')->where(['key' => 'monthly_charge'])->one();
+        return $this->render('settings', ['amount' => $setting['value'] ?? 15000000]);
+    }
+
+    public function actionUsers()
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        $users=(new \yii\db\Query())->from('users')->alias('u')->leftJoin('unit n','n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
+        $units=(new \yii\db\Query())->from('unit')->orderBy('number')->all();
+        return $this->render('users',compact('users','units'));
+    }
+}

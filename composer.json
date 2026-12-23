@@ -1,0 +1,16 @@
+{
+  "name": "narejestan3/building-panel",
+  "description": "Yii2 building charge and expense management portal",
+  "type": "project",
+  "license": "proprietary",
+  "autoload": { "psr-4": { "app\\": "" } },
+  "require": {
+    "php": ">=7.4",
+    "yiisoft/yii2": "~2.0.49",
+    "yidas/yii2-bower-asset": "~2.0.13",
+    "yiisoft/yii2-bootstrap5": "^2.0",
+    "yiisoft/yii2-symfonymailer": "^2.0"
+  },
+  "config": { "allow-plugins": { "yiisoft/yii2-composer": true }, "process-timeout": 1800 },
+  "scripts": { "post-install-cmd": ["yii\\composer\\Installer::postInstall"] }
+}

@@ -1,0 +1,9 @@
+.vscode/sftp.json
+.env
+config/db-local.php
+config/secret.php
+/vendor/
+/runtime/*
+/web/assets/*
+!/runtime/.gitkeep
+/work/
