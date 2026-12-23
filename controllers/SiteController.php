@@ -25,6 +25,8 @@ class SiteController extends BaseController
         $year = (string)Yii::$app->request->get('year', '1405');
         if (!preg_match('/^14\d{2}$/', $year) || (int)$year > 1499) $year = '1405';
         $units = (new \yii\db\Query())->from('unit')->orderBy('number')->all();
+        $registeredUnits = (new \yii\db\Query())->from('users')->select('unit_id')->where(['role' => 'resident', 'active' => 1])->andWhere(['not', ['unit_id' => null]])->column();
+        $registeredUnits = array_fill_keys(array_map('intval', $registeredUnits), true);
         $dues = (new \yii\db\Query())->from('monthly_dues')->where(['year' => (int)$year])->all();
         if (!$dues) {
             $amount=(int)((new \yii\db\Query())->from('settings')->select('value')->where(['key'=>'monthly_charge'])->scalar() ?: 15000000);
@@ -36,7 +38,7 @@ class SiteController extends BaseController
         $payments = (new \yii\db\Query())->from('payments')->where(['year' => (int)$year])->all();
         $expenses = (new \yii\db\Query())->from('expenses')->where(['year' => (int)$year])->orderBy(['month' => SORT_DESC])->all();
         $shares = (new \yii\db\Query())->from('expense_shares')->all();
-        return $this->render('index', compact('units', 'dues', 'payments', 'expenses', 'shares', 'year'));
+        return $this->render('index', compact('units', 'registeredUnits', 'dues', 'payments', 'expenses', 'shares', 'year'));
     }
 
     public function actionLogin()
