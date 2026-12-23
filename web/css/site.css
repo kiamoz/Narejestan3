@@ -6,3 +6,5 @@
 .status-dot.paid{width:16px;height:16px;line-height:16px;text-align:center;color:#fff;font-size:12px}.status-dot.paid::after{content:'✓'}.debt-cell{color:var(--rose);font-weight:700;font-size:11px;white-space:nowrap}
 
 .expense-form{grid-template-columns:repeat(5,minmax(0,1fr))}.expense-form .full,.unit-picker{grid-column:span 5}
+
+.record-charge-form{margin:4px 0 0}.record-charge-btn{border:0;border-radius:6px;background:#e8f3ec;color:var(--green);font-size:10px;font-weight:700;padding:3px 7px;cursor:pointer}.record-charge-btn:hover{background:#d6eadc}

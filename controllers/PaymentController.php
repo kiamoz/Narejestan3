@@ -37,17 +37,56 @@ class PaymentController extends BaseController
         if (Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
         $status = Yii::$app->request->post('status');
         if (Yii::$app->request->isPost && in_array($status, ['approved','rejected'], true)) {
-            $payment = (new \yii\db\Query())->from('payments')->where(['id' => (int)$id, 'status' => 'pending'])->one();
-            if ($payment) {
-                $tx = Yii::$app->db->beginTransaction();
-                try {
+            $tx = Yii::$app->db->beginTransaction();
+            try {
+                $payment = Yii::$app->db->createCommand('SELECT * FROM `payments` WHERE `id` = :id FOR UPDATE')->bindValue(':id', (int)$id)->queryOne();
+                if ($payment && $payment['status'] === 'pending') {
+                    $due = Yii::$app->db->createCommand('SELECT * FROM `monthly_dues` WHERE `unit_id`=:unit AND `year`=:year AND `month`=:month FOR UPDATE')->bindValues([':unit'=>$payment['unit_id'],':year'=>$payment['year'],':month'=>$payment['month']])->queryOne();
                     Yii::$app->db->createCommand()->update('payments', ['status' => $status, 'reviewed_at' => date('Y-m-d H:i:s'), 'reviewed_by' => Yii::$app->user->id], ['id' => (int)$id, 'status' => 'pending'])->execute();
-                    if ($status === 'approved') Yii::$app->db->createCommand()->update('monthly_dues', ['status' => 'paid', 'amount' => $payment['amount'], 'paid_at' => date('Y-m-d H:i:s')], ['unit_id' => $payment['unit_id'], 'year' => $payment['year'], 'month' => $payment['month']])->execute();
-                    $tx->commit();
-                } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
-            }
+                    if ($status === 'approved' && $due && $due['status'] !== 'paid') {
+                        Yii::$app->db->createCommand()->update('monthly_dues', ['status' => 'paid', 'amount' => $payment['amount'], 'paid_at' => date('Y-m-d H:i:s')], ['id' => $due['id']])->execute();
+                        self::addToCash((int)$payment['amount']);
+                    }
+                }
+                $tx->commit();
+            } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
         }
         return $this->redirect(['site/index']);
+    }
+
+    public function actionRecord()
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['site/index']);
+        $unitId = filter_var(Yii::$app->request->post('unit_id'), FILTER_VALIDATE_INT);
+        $year = filter_var(Yii::$app->request->post('year'), FILTER_VALIDATE_INT);
+        $month = filter_var(Yii::$app->request->post('month'), FILTER_VALIDATE_INT);
+        $maxMonth = $year === 1405 ? 9 : ($year < 1405 ? 12 : 0);
+        if (!$unitId || !$year || !$month || $month > $maxMonth) {
+            Yii::$app->session->setFlash('error', 'ماه انتخاب‌شده هنوز برای ثبت دریافت نرسیده است.');
+            return $this->redirect(['site/index']);
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $due = Yii::$app->db->createCommand('SELECT * FROM `monthly_dues` WHERE `unit_id`=:unit AND `year`=:year AND `month`=:month FOR UPDATE')->bindValues([':unit'=>$unitId,':year'=>$year,':month'=>$month])->queryOne();
+            if (!$due || $due['status'] === 'paid' || (new \yii\db\Query())->from('payments')->where(['unit_id'=>$unitId,'year'=>$year,'month'=>$month,'status'=>'pending'])->exists()) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'این شارژ قبلاً پرداخت شده یا فیشی برای آن در انتظار بررسی است.');
+                return $this->redirect(['site/index']);
+            }
+            Yii::$app->db->createCommand()->update('monthly_dues', ['status'=>'paid','paid_at'=>date('Y-m-d H:i:s'),'source_note'=>'دریافت شارژ به‌صورت دستی توسط مدیر ثبت شد.'], ['id'=>$due['id']])->execute();
+            self::addToCash((int)$due['amount']);
+            $tx->commit();
+            Yii::$app->session->setFlash('success', 'پرداخت شارژ ثبت شد و مبلغ به ماندهٔ صندوق افزوده شد.');
+        } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+        return $this->redirect(['site/index']);
+    }
+
+    private static function addToCash(int $amount): void
+    {
+        $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key','cash_balance')->queryScalar();
+        if ($balance === false) Yii::$app->db->createCommand()->insert('settings', ['key'=>'cash_balance','value'=>(string)$amount])->execute();
+        else Yii::$app->db->createCommand()->update('settings', ['value'=>(string)((int)$balance+$amount)], ['key'=>'cash_balance'])->execute();
     }
     public function actionProof($id)
     {
