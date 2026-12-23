@@ -61,9 +61,8 @@ class PaymentController extends BaseController
         $unitId = filter_var(Yii::$app->request->post('unit_id'), FILTER_VALIDATE_INT);
         $year = filter_var(Yii::$app->request->post('year'), FILTER_VALIDATE_INT);
         $month = filter_var(Yii::$app->request->post('month'), FILTER_VALIDATE_INT);
-        $maxMonth = $year === 1405 ? 9 : ($year < 1405 ? 12 : 0);
-        if (!$unitId || !$year || !$month || $month > $maxMonth) {
-            Yii::$app->session->setFlash('error', 'ماه انتخاب‌شده هنوز برای ثبت دریافت نرسیده است.');
+        if (!$unitId || !$year || !$month || $year < 1400 || $year > 1499 || $month < 1 || $month > 12) {
+            Yii::$app->session->setFlash('error', 'سال، ماه یا واحد برای ثبت دریافت معتبر نیست.');
             return $this->redirect(['site/index']);
         }
         $tx = Yii::$app->db->beginTransaction();

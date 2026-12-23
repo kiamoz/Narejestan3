@@ -7,7 +7,7 @@ $paymentMap=[]; foreach ($payments as $p) if (!isset($paymentMap[$p['unit_id']][
 $shareMap=[]; foreach ($shares as $s) $shareMap[$s['expense_id']][$s['unit_id']]=$s;
 $displayUnitName=static fn($u)=>isset($registeredUnits[$u['id']])?preg_replace('/^(آقای|خانم)\\s+/u','',$u['display_name']):'واحد '.$u['number'];
 $dueThroughMonth=($year==='1405')?9:0;
-$recordableThroughMonth=$dueThroughMonth;
+$recordableThroughMonth=12;
 $debtByUnit=[]; foreach ($units as $u) $debtByUnit[$u['id']]=0; foreach ($dues as $d) if ($d['status']==='unpaid' && (int)$d['month'] <= $dueThroughMonth) $debtByUnit[$d['unit_id']]+=(int)$d['amount'];
 $expenseYears=[]; foreach ($expenses as $e) $expenseYears[$e['id']]=(int)$e['year']; foreach ($shares as $share) if (isset($expenseYears[$share['expense_id']]) && $expenseYears[$share['expense_id']]===(int)$year) $debtByUnit[$share['unit_id']]+=max(0,(int)$share['amount']-(int)$share['paid_amount']);
 $monthlyAmount=(new \yii\db\Query())->from('settings')->select('value')->where(['key'=>'monthly_charge'])->scalar() ?: 15000000;
