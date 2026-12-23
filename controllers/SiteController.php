@@ -87,7 +87,7 @@ class SiteController extends Controller
             }
         }
         $setting = (new \yii\db\Query())->from('settings')->where(['key' => 'monthly_charge'])->one();
-        $cash = (new \yii\db\Query())->from('settings')->where(['key' => 'cash_balance'])->scalar();
+        $cash = (new \yii\db\Query())->from('settings')->select('value')->where(['key' => 'cash_balance'])->scalar();
         return $this->render('settings', ['amount' => $setting['value'] ?? 15000000, 'cashBalance' => $cash === false ? 0 : $cash]);
     }
 
