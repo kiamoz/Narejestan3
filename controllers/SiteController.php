@@ -94,7 +94,7 @@ class SiteController extends Controller
     public function actionUsers()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
-        $users=(new \yii\db\Query())->from('users')->alias('u')->leftJoin('unit n','n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
+        $users=(new \yii\db\Query())->from(['u' => 'users'])->leftJoin(['n' => 'unit'],'n.id=u.unit_id')->select(['u.id','u.username','u.role','u.active','n.number'])->orderBy(['u.role'=>SORT_ASC,'n.number'=>SORT_ASC])->all();
         $units=(new \yii\db\Query())->from('unit')->orderBy('number')->all();
         return $this->render('users',compact('users','units'));
     }
