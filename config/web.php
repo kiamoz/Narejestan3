@@ -5,6 +5,7 @@ return [
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'language' => 'fa-IR',
+    'aliases' => ['@bower' => '@vendor/yidas/yii2-bower-asset/bower'],
     'components' => [
         'request' => ['cookieValidationKey' => require __DIR__ . '/secret.php'],
         'cache' => ['class' => yii\caching\FileCache::class],
