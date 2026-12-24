@@ -41,4 +41,26 @@ class CommunicationController extends BaseController
         Yii::$app->db->createCommand()->upsert('communication_votes',['communication_id'=>$id,'user_id'=>Yii::$app->user->id,'vote'=>$vote,'created_at'=>date('Y-m-d H:i:s')],['vote','created_at'])->execute();
         return $this->redirect(['communication/index']);
     }
+
+    public function actionUpdate($id)
+    {
+        if (Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['communication/index']);
+        $post = (new Query())->from('communications')->where(['id'=>(int)$id])->one();
+        if (!$post) throw new \yii\web\NotFoundHttpException();
+        if ($post['type'] !== 'announcement') throw new \yii\web\ForbiddenHttpException('انتقادها و پیشنهادها قابل ویرایش نیستند.');
+        $title=trim((string)Yii::$app->request->post('title')); $body=trim((string)Yii::$app->request->post('body'));
+        if ($title === '' || mb_strlen($title)>180 || $body === '' || mb_strlen($body)>5000) { Yii::$app->session->setFlash('error','عنوان و متن اطلاعیه را بررسی کنید.'); return $this->redirect(['communication/index']); }
+        Yii::$app->db->createCommand()->update('communications',['title'=>$title,'body'=>$body],['id'=>(int)$id,'type'=>'announcement'])->execute();
+        Yii::$app->session->setFlash('success','اطلاعیه ویرایش شد.'); return $this->redirect(['communication/index']);
+    }
+
+    public function actionDelete($id)
+    {
+        if (Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['communication/index']);
+        $deleted = Yii::$app->db->createCommand()->delete('communications',['id'=>(int)$id,'type'=>'announcement'])->execute();
+        if (!$deleted) throw new \yii\web\NotFoundHttpException();
+        Yii::$app->session->setFlash('success','اطلاعیه حذف شد.'); return $this->redirect(['communication/index']);
+    }
 }

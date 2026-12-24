@@ -17,7 +17,7 @@ return [
         'urlManager' => ['enablePrettyUrl' => true, 'showScriptName' => false, 'rules' => [
             '' => 'site/index', 'login' => 'site/login', 'setup' => 'site/setup', 'logout' => 'site/logout', 'change-password' => 'site/change-password',
             'payment/submit' => 'payment/submit', 'payment/record' => 'payment/record', 'payment/cancel-record' => 'payment/cancel-record', 'payment/<id:\\d+>/review' => 'payment/review', 'payment/<id:\\d+>/proof' => 'payment/proof', 'users/<id:\\d+>/edit' => 'user/edit',
-            'communications' => 'communication/index', 'communication/create' => 'communication/create', 'communication/<id:\\d+>/vote' => 'communication/vote',
+            'communications' => 'communication/index', 'communication/create' => 'communication/create', 'communication/<id:\\d+>/update' => 'communication/update', 'communication/<id:\\d+>/delete' => 'communication/delete', 'communication/<id:\\d+>/vote' => 'communication/vote',
             'expense/create' => 'expense/create', 'user/create' => 'user/create', 'users' => 'site/users', 'settings' => 'site/settings', 'cash' => 'site/cash',
         ]],
     ],
