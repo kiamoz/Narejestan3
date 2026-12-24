@@ -81,6 +81,30 @@ class PaymentController extends BaseController
         return $this->redirect(['site/index']);
     }
 
+    public function actionCancelRecord()
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['site/index']);
+        $id = filter_var(Yii::$app->request->post('due_id'), FILTER_VALIDATE_INT);
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $due = $id ? Yii::$app->db->createCommand('SELECT * FROM `monthly_dues` WHERE `id`=:id FOR UPDATE')->bindValue(':id', (int)$id)->queryOne() : false;
+            $manualNote = 'دریافت شارژ به‌صورت دستی توسط مدیر ثبت شد.';
+            $paidAt = $due && !empty($due['paid_at']) ? strtotime($due['paid_at']) : false;
+            if (!$due || $due['status'] !== 'paid' || $due['source_note'] !== $manualNote || !$paidAt || time() < $paidAt || time() - $paidAt > 86400) {
+                $tx->rollBack(); Yii::$app->session->setFlash('error', 'مهلت لغو این ثبت گذشته است یا پرداخت قابل لغو نیست.'); return $this->redirect(['site/index']);
+            }
+            $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key', 'cash_balance')->queryScalar();
+            if ($balance === false || (int)$balance < (int)$due['amount']) {
+                $tx->rollBack(); Yii::$app->session->setFlash('error', 'موجودی صندوق برای برگشت کامل این پرداخت کافی نیست.'); return $this->redirect(['site/index']);
+            }
+            Yii::$app->db->createCommand()->update('settings', ['value'=>(string)((int)$balance-(int)$due['amount'])], ['key'=>'cash_balance'])->execute();
+            Yii::$app->db->createCommand()->update('monthly_dues', ['status'=>'unpaid', 'paid_at'=>null, 'source_note'=>null], ['id'=>(int)$due['id']])->execute();
+            $tx->commit(); Yii::$app->session->setFlash('success', 'ثبت شارژ لغو شد و مبلغ آن از صندوق برگشت داده شد.');
+        } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+        return $this->redirect(['site/index']);
+    }
+
     private static function addToCash(int $amount): void
     {
         $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key','cash_balance')->queryScalar();
