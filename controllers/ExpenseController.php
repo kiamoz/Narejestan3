@@ -5,6 +5,35 @@ use Yii;
 
 class ExpenseController extends BaseController
 {
+    public function actionSharePayment()
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['site/index']);
+        $shareId = filter_var(Yii::$app->request->post('share_id'), FILTER_VALIDATE_INT);
+        $amount = filter_var(Yii::$app->request->post('amount'), FILTER_VALIDATE_INT);
+        if (!$shareId || !$amount || $amount < 1) {
+            Yii::$app->session->setFlash('error', 'مبلغ پرداخت سهم معتبر نیست.');
+            return $this->redirect(['site/index']);
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $share = Yii::$app->db->createCommand('SELECT * FROM `expense_shares` WHERE `id`=:id FOR UPDATE')->bindValue(':id', (int)$shareId)->queryOne();
+            if (!$share || $amount > max(0, (int)$share['amount'] - (int)$share['paid_amount'])) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'مبلغ از ماندهٔ سهم این واحد بیشتر است یا سهم پیدا نشد.');
+                return $this->redirect(['site/index']);
+            }
+            $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key', 'cash_balance')->queryScalar();
+            $newBalance = (int)$balance + (int)$amount;
+            if ($balance === false) Yii::$app->db->createCommand()->insert('settings', ['key'=>'cash_balance','value'=>(string)$newBalance])->execute();
+            else Yii::$app->db->createCommand()->update('settings', ['value'=>(string)$newBalance], ['key'=>'cash_balance'])->execute();
+            Yii::$app->db->createCommand()->update('expense_shares', ['paid_amount'=>(int)$share['paid_amount']+(int)$amount], ['id'=>(int)$shareId])->execute();
+            $tx->commit();
+            Yii::$app->session->setFlash('success', 'پرداخت سهم واحد ثبت شد و مبلغ به صندوق افزوده شد.');
+        } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+        return $this->redirect(['site/index']);
+    }
+
     public function actionCreate()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
