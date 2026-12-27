@@ -38,7 +38,8 @@ class CommunicationController extends BaseController
         if (!Yii::$app->request->isPost) return $this->redirect(['communication/index']);
         $id=(int)$id; $vote=Yii::$app->request->post('vote');
         if (!in_array($vote,['like','dislike'],true) || !(new Query())->from('communications')->where(['id'=>$id])->exists()) throw new BadRequestHttpException();
-        Yii::$app->db->createCommand()->upsert('communication_votes',['communication_id'=>$id,'user_id'=>Yii::$app->user->id,'vote'=>$vote,'created_at'=>date('Y-m-d H:i:s')],['vote','created_at'])->execute();
+        $now = date('Y-m-d H:i:s');
+        Yii::$app->db->createCommand()->upsert('communication_votes',['communication_id'=>$id,'user_id'=>Yii::$app->user->id,'vote'=>$vote,'created_at'=>$now],['vote'=>$vote,'created_at'=>$now])->execute();
         return $this->redirect(['communication/index']);
     }
 
