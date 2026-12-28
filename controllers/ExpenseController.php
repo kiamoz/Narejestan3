@@ -2,6 +2,7 @@
 namespace app\controllers;
 
 use Yii;
+use app\components\CashLedger;
 
 class ExpenseController extends BaseController
 {
@@ -23,10 +24,10 @@ class ExpenseController extends BaseController
                 Yii::$app->session->setFlash('error', 'مانده‌ای برای این سهم وجود ندارد یا سهم پیدا نشد.');
                 return $this->redirect(['site/index']);
             }
-            $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key', 'cash_balance')->queryScalar();
-            $newBalance = (int)$balance + (int)$amount;
-            if ($balance === false) Yii::$app->db->createCommand()->insert('settings', ['key'=>'cash_balance','value'=>(string)$newBalance])->execute();
-            else Yii::$app->db->createCommand()->update('settings', ['value'=>(string)$newBalance], ['key'=>'cash_balance'])->execute();
+            $details = (new \yii\db\Query())->from(['e'=>'expenses'])->innerJoin(['u'=>'unit'], 'u.id=:unit', [':unit'=>(int)$share['unit_id']])->select(['e.title','u.number'])->where(['e.id'=>(int)$share['expense_id']])->one();
+            $unitNumber = $details ? (int)$details['number'] : (int)$share['unit_id'];
+            $expenseTitle = $details ? $details['title'] : 'هزینه ساختمان';
+            CashLedger::post((int)$amount, 'income', 'expense_share_payment', 'دریافت سهم «' . $expenseTitle . '» از واحد ' . $unitNumber, (int)$shareId, (int)$share['unit_id'], (int)Yii::$app->user->id);
             Yii::$app->db->createCommand()->update('expense_shares', ['paid_amount'=>(int)$share['paid_amount']+(int)$amount], ['id'=>(int)$shareId])->execute();
             $tx->commit();
             Yii::$app->session->setFlash('success', 'کل ماندهٔ سهم این واحد پرداخت‌شده ثبت شد و مبلغ به صندوق افزوده شد.');
@@ -40,7 +41,9 @@ class ExpenseController extends BaseController
         $post = Yii::$app->request->post();
         if (Yii::$app->request->isPost) {
             $units = array_values(array_unique(array_filter(array_map('intval', (array)($post['unit_ids'] ?? [])))));
-            $amount = filter_var($post['amount'] ?? null, FILTER_VALIDATE_INT);
+            $amountRaw = strtr((string)($post['amount'] ?? ''), ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9']);
+            $amountRaw = str_replace([',','٬',' '], '', $amountRaw);
+            $amount = ctype_digit($amountRaw) ? (int)$amountRaw : false;
             $month = filter_var($post['month'] ?? null, FILTER_VALIDATE_INT);
             $year = (string)($post['year'] ?? ''); $title = trim((string)($post['title'] ?? ''));
             $fundingSource = (string)($post['funding_source'] ?? 'units');
@@ -56,11 +59,12 @@ class ExpenseController extends BaseController
                             Yii::$app->session->setFlash('error', 'موجودی صندوق برای این هزینه کافی نیست. ماندهٔ فعلی: ' . number_format($balance) . ' ریال.');
                             return $this->redirect(['site/index']);
                         }
-                        Yii::$app->db->createCommand()->update('settings', ['value' => (string)($balance - $amount)], ['key' => 'cash_balance'])->execute();
                     }
                     Yii::$app->db->createCommand()->insert('expenses', ['title' => mb_substr($title, 0, 180), 'amount' => $amount, 'year' => (int)$year, 'month' => $month, 'funding_source' => $fundingSource, 'description' => trim((string)($post['description'] ?? '')), 'created_by' => Yii::$app->user->id, 'created_at' => date('Y-m-d H:i:s')])->execute();
+                    $id = (int)Yii::$app->db->getLastInsertID();
+                    if ($fundingSource === 'cash') CashLedger::post(-(int)$amount, 'expense', 'expense', 'پرداخت هزینه «' . mb_substr($title, 0, 180) . '» از صندوق', $id, null, (int)Yii::$app->user->id);
                     if ($fundingSource === 'units') {
-                        $id = Yii::$app->db->getLastInsertID(); $base = intdiv($amount, count($units)); $remainder = $amount % count($units);
+                        $base = intdiv($amount, count($units)); $remainder = $amount % count($units);
                         foreach ($units as $i => $unitId) Yii::$app->db->createCommand()->insert('expense_shares', ['expense_id' => $id, 'unit_id' => $unitId, 'amount' => $base + ($i < $remainder ? 1 : 0)])->execute();
                     }
                     $tx->commit(); Yii::$app->session->setFlash('success', $fundingSource === 'cash' ? 'هزینه ثبت شد و مبلغ از صندوق کسر شد.' : 'هزینه و سهم واحدهای انتخاب‌شده ثبت شد.');

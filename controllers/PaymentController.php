@@ -3,6 +3,7 @@ namespace app\controllers;
 
 use Yii;
 use yii\web\UploadedFile;
+use app\components\CashLedger;
 
 class PaymentController extends BaseController
 {
@@ -45,7 +46,7 @@ class PaymentController extends BaseController
                     Yii::$app->db->createCommand()->update('payments', ['status' => $status, 'reviewed_at' => date('Y-m-d H:i:s'), 'reviewed_by' => Yii::$app->user->id], ['id' => (int)$id, 'status' => 'pending'])->execute();
                     if ($status === 'approved' && $due && $due['status'] !== 'paid') {
                         Yii::$app->db->createCommand()->update('monthly_dues', ['status' => 'paid', 'amount' => $payment['amount'], 'paid_at' => date('Y-m-d H:i:s')], ['id' => $due['id']])->execute();
-                        self::addToCash((int)$payment['amount']);
+                        self::addToCash((int)$payment['amount'], 'monthly_charge', (int)$payment['id'], (int)$payment['unit_id'], 'دریافت شارژ واحد ' . (int)$payment['unit_id'] . ' · ' . (int)$payment['month'] . '/' . (int)$payment['year']);
                     }
                 }
                 $tx->commit();
@@ -74,7 +75,7 @@ class PaymentController extends BaseController
                 return $this->redirect(['site/index']);
             }
             Yii::$app->db->createCommand()->update('monthly_dues', ['status'=>'paid','paid_at'=>date('Y-m-d H:i:s'),'source_note'=>'دریافت شارژ به‌صورت دستی توسط مدیر ثبت شد.'], ['id'=>$due['id']])->execute();
-            self::addToCash((int)$due['amount']);
+            self::addToCash((int)$due['amount'], 'monthly_charge', (int)$due['id'], (int)$unitId, 'دریافت شارژ واحد ' . (int)$unitId . ' · ' . (int)$month . '/' . (int)$year);
             $tx->commit();
             Yii::$app->session->setFlash('success', 'پرداخت شارژ ثبت شد و مبلغ به ماندهٔ صندوق افزوده شد.');
         } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
@@ -98,18 +99,16 @@ class PaymentController extends BaseController
             if ($balance === false || (int)$balance < (int)$due['amount']) {
                 $tx->rollBack(); Yii::$app->session->setFlash('error', 'موجودی صندوق برای برگشت کامل این پرداخت کافی نیست.'); return $this->redirect(['site/index']);
             }
-            Yii::$app->db->createCommand()->update('settings', ['value'=>(string)((int)$balance-(int)$due['amount'])], ['key'=>'cash_balance'])->execute();
+            CashLedger::post(-(int)$due['amount'], 'expense', 'charge_cancellation', 'لغو دریافت شارژ واحد ' . (int)$due['unit_id'] . ' · ' . (int)$due['month'] . '/' . (int)$due['year'], (int)$due['id'], (int)$due['unit_id'], (int)Yii::$app->user->id);
             Yii::$app->db->createCommand()->update('monthly_dues', ['status'=>'unpaid', 'paid_at'=>null, 'source_note'=>null], ['id'=>(int)$due['id']])->execute();
             $tx->commit(); Yii::$app->session->setFlash('success', 'ثبت شارژ لغو شد و مبلغ آن از صندوق برگشت داده شد.');
         } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
         return $this->redirect(['site/index']);
     }
 
-    private static function addToCash(int $amount): void
+    private static function addToCash(int $amount, string $sourceType, int $sourceId, int $unitId, string $description): void
     {
-        $balance = Yii::$app->db->createCommand('SELECT `value` FROM `settings` WHERE `key`=:key FOR UPDATE')->bindValue(':key','cash_balance')->queryScalar();
-        if ($balance === false) Yii::$app->db->createCommand()->insert('settings', ['key'=>'cash_balance','value'=>(string)$amount])->execute();
-        else Yii::$app->db->createCommand()->update('settings', ['value'=>(string)((int)$balance+$amount)], ['key'=>'cash_balance'])->execute();
+        CashLedger::post($amount, 'income', $sourceType, $description, $sourceId, $unitId, (int)Yii::$app->user->id);
     }
     public function actionProof($id)
     {
