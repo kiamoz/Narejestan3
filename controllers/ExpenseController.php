@@ -35,6 +35,50 @@ class ExpenseController extends BaseController
         return $this->redirect(['site/index']);
     }
 
+    public function actionCancelSharePayment()
+    {
+        if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();
+        if (!Yii::$app->request->isPost) return $this->redirect(['site/index']);
+        $transactionId = filter_var(Yii::$app->request->post('transaction_id'), FILTER_VALIDATE_INT);
+        if (!$transactionId) {
+            Yii::$app->session->setFlash('error', 'تراکنش پرداخت معتبر نیست.');
+            return $this->redirect(['site/index']);
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $movement = Yii::$app->db->createCommand('SELECT * FROM `cash_transactions` WHERE `id`=:id FOR UPDATE')->bindValue(':id', (int)$transactionId)->queryOne();
+            if (!$movement || $movement['source_type'] !== 'expense_share_payment' || $movement['kind'] !== 'income' || time() - strtotime($movement['created_at']) > 86400 || time() < strtotime($movement['created_at'])) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'این پرداخت پیدا نشد یا مهلت لغو ۲۴ ساعتهٔ آن تمام شده است.');
+                return $this->redirect(['site/index']);
+            }
+            $alreadyCancelled = (new \yii\db\Query())->from('cash_transactions')->where(['source_type'=>'expense_share_payment_cancel','source_id'=>(int)$transactionId])->exists();
+            if ($alreadyCancelled) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'این پرداخت قبلاً لغو شده است.');
+                return $this->redirect(['site/index']);
+            }
+            $share = Yii::$app->db->createCommand('SELECT * FROM `expense_shares` WHERE `id`=:id FOR UPDATE')->bindValue(':id', (int)$movement['source_id'])->queryOne();
+            $amount = (int)$movement['amount'];
+            if (!$share || $amount < 1 || (int)$share['paid_amount'] < $amount) {
+                $tx->rollBack();
+                Yii::$app->session->setFlash('error', 'مبلغ ثبت‌شده با ماندهٔ پرداخت این سهم سازگار نیست و لغو نشد.');
+                return $this->redirect(['site/index']);
+            }
+            $details = (new \yii\db\Query())->from(['e'=>'expenses'])->innerJoin(['u'=>'unit'], 'u.id=:unit', [':unit'=>(int)$share['unit_id']])->select(['e.title','u.number'])->where(['e.id'=>(int)$share['expense_id']])->one();
+            $unitNumber = $details ? (int)$details['number'] : (int)$share['unit_id'];
+            $expenseTitle = $details ? $details['title'] : 'هزینه ساختمان';
+            CashLedger::post(-$amount, 'expense', 'expense_share_payment_cancel', 'لغو دریافت سهم «' . $expenseTitle . '» از واحد ' . $unitNumber, (int)$transactionId, (int)$share['unit_id'], (int)Yii::$app->user->id);
+            Yii::$app->db->createCommand()->update('expense_shares', ['paid_amount'=>(int)$share['paid_amount']-$amount], ['id'=>(int)$share['id']])->execute();
+            $tx->commit();
+            Yii::$app->session->setFlash('success', 'پرداخت سهم لغو شد؛ مبلغ از صندوق کسر و ماندهٔ سهم بازگردانده شد.');
+        } catch (\DomainException $e) {
+            $tx->rollBack();
+            Yii::$app->session->setFlash('error', 'ماندهٔ صندوق برای برگشت این مبلغ کافی نیست؛ ابتدا مانده را بررسی کنید.');
+        } catch (\Throwable $e) { $tx->rollBack(); throw $e; }
+        return $this->redirect(['site/index']);
+    }
+
     public function actionCreate()
     {
         if (Yii::$app->user->isGuest || Yii::$app->user->identity->role !== 'admin') throw new \yii\web\ForbiddenHttpException();

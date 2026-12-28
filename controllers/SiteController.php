@@ -45,12 +45,13 @@ class SiteController extends BaseController
         $expenses = (new \yii\db\Query())->from('expenses')->where(['year' => (int)$year])->orderBy(['month' => SORT_DESC])->all();
         $shares = (new \yii\db\Query())->from('expense_shares')->all();
         $cashTransactions = (new \yii\db\Query())->from('cash_transactions')->orderBy(['created_at'=>SORT_DESC,'id'=>SORT_DESC])->limit(100)->all();
+        $cancelledSharePayments = array_fill_keys((new \yii\db\Query())->from('cash_transactions')->select('source_id')->where(['source_type'=>'expense_share_payment_cancel'])->column(), true);
         $paymentInfo = array_column((new \yii\db\Query())->from('settings')->where(['key' => ['account_holder', 'card_number', 'iban']])->all(), 'value', 'key');
         $communications = (new \yii\db\Query())->select(['c.*', 'author_name' => new \yii\db\Expression("COALESCE(NULLIF(u.display_name, ''), u.username)")])->from(['c'=>'communications'])->leftJoin(['u'=>'users'], 'u.id=c.author_id')->orderBy(['c.created_at'=>SORT_DESC, 'c.id'=>SORT_DESC])->limit(3)->all();
         $communicationIds = array_column($communications, 'id');
         $communicationVotes = $communicationIds ? (new \yii\db\Query())->select(['v.communication_id','v.vote','v.user_id','voter_name'=>new \yii\db\Expression("COALESCE(NULLIF(u.display_name, ''), u.username)")])->from(['v'=>'communication_votes'])->innerJoin(['u'=>'users'],'u.id=v.user_id')->where(['v.communication_id'=>$communicationIds])->orderBy(['v.id'=>SORT_ASC])->all() : [];
         $communicationVoteMap=[]; foreach ($communicationVotes as $vote) $communicationVoteMap[$vote['communication_id']][$vote['vote']][]=$vote;
-        return $this->render('index', compact('units', 'registeredUnits', 'dues', 'payments', 'expenses', 'shares', 'paymentInfo', 'year', 'communications', 'communicationVoteMap', 'cashTransactions'));
+        return $this->render('index', compact('units', 'registeredUnits', 'dues', 'payments', 'expenses', 'shares', 'paymentInfo', 'year', 'communications', 'communicationVoteMap', 'cashTransactions', 'cancelledSharePayments'));
     }
 
     public function actionLogin()
